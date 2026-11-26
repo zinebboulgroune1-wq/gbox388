@@ -270,7 +270,20 @@ async function teamRecipients() {
 const LOGO_FILE = path.join(__dirname, '..', 'public', 'email-logo.png');
 let logoBytes = null;
 try { logoBytes = fs.readFileSync(LOGO_FILE); } catch (e) { console.error('email-logo.png is missing from the public folder:', e.message); }
-const MAX_PHOTO = 1.5 * 1024 * 1024, MAX_TOTAL = 8 * 1024 * 1024;
+const MAX_PHOTO = 5 * 1024 * 1024, MAX_TOTAL = 15 * 1024 * 1024;
+// Photos taken on a phone are often several MB: shrink them to a small JPEG for the email.
+let sharp = null;
+try { sharp = require('sharp'); } catch (e) { console.log('Email photos are sent at full size (the sharp image library is not available).'); }
+const thumbs = new Map();
+async function emailPhoto(id, bytes, mime) {
+  if (!sharp) return { bytes, mime };
+  if (thumbs.has(id)) return thumbs.get(id);
+  try {
+    const out = { bytes: await sharp(bytes, { failOn: 'none' }).rotate().resize(320, 320, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };
+    if (thumbs.size > 300) thumbs.clear();
+    thumbs.set(id, out); return out;
+  } catch (e) { console.error(`Could not shrink photo ${id} for the email:`, e.message); return { bytes, mime }; }
+}
 async function inlineImages(html) {
   const attachments = [], done = new Map(); let total = 0;
   const esc2 = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -283,7 +296,7 @@ async function inlineImages(html) {
     else {
       try {
         const q = await db.pool.query('SELECT mime, data FROM assets WHERE id = $1', [key.slice(6)]);
-        if (q.rows[0] && /^image\//.test(q.rows[0].mime)) { bytes = q.rows[0].data; mime = q.rows[0].mime; }
+        if (q.rows[0] && /^image\//.test(q.rows[0].mime)) ({ bytes, mime } = await emailPhoto(key.slice(6), q.rows[0].data, q.rows[0].mime));
       } catch (e) { console.error('Could not load a product photo for the email:', e.message); }
     }
     if (bytes && bytes.length <= MAX_PHOTO && total + bytes.length <= MAX_TOTAL) {
