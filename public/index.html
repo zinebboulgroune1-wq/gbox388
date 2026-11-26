@@ -810,6 +810,21 @@ table.vt{min-width:0}.a-tools .segb button{padding:8px 13px;white-space:nowrap}
 .credit a:hover{-webkit-text-fill-color:transparent;text-decoration:none}
 @keyframes gbShine{from{background-position:0% 50%}to{background-position:-200% 50%}}
 @media (prefers-reduced-motion:reduce){.scene h1 em,.scene h2 em,.sec-head h2 em,.policy h1 em,.announce .pink,.credit a{animation:none}}
+
+/* ---- moving colour on all titles and names (body text stays plain so it is easy to read) ---- */
+:root{--ink-a:#17141D;--ink-b:#AE2A4F;--ink-c:#B8873F}
+:root[data-gb-theme="black"]{--ink-a:#F4F2F6;--ink-b:#F27BA0;--ink-c:#D3B172}
+.scene h1,.scene h2{--ink-a:#FFFFFF;--ink-b:#FF8FB5;--ink-c:#F3C3AD}
+.scene h1,.scene h2,.sec-head h2,.policy h1,.cf-hero h1,.pdp-info h2,.cat-name,.svc b,.foot h4,.d-head h3,.card h3 button,.price .sale,.pdp-price .sale,.policy-list h2,.policy-outro,.sm-sec>summary span,.sm-label{
+  background-image:linear-gradient(100deg,var(--ink-a) 0%,var(--ink-a) 22%,var(--ink-b) 40%,var(--ink-c) 50%,var(--ink-b) 60%,var(--ink-a) 78%,var(--ink-a) 100%);
+  background-size:250% 100%;background-repeat:repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:gbInk 7s ease-in-out infinite}
+.card h3 button,.cat-name,.sm-sec>summary span{animation-duration:9s}
+.price .sale,.pdp-price .sale{--ink-a:var(--ribbon)}
+.cat[aria-pressed="true"] .cat-name{--ink-a:var(--bg);--ink-b:var(--bar-pink);--ink-c:#F3C3AD}
+.card:nth-child(3n+2) h3 button{animation-delay:-3s}.card:nth-child(3n) h3 button{animation-delay:-6s}
+@keyframes gbInk{0%{background-position:100% 50%}100%{background-position:-150% 50%}}
+@media (prefers-reduced-motion:reduce){.scene h1,.scene h2,.sec-head h2,.policy h1,.cf-hero h1,.pdp-info h2,.cat-name,.svc b,.foot h4,.d-head h3,.card h3 button,.price .sale,.pdp-price .sale,.policy-list h2,.policy-outro,.sm-sec>summary span,.sm-label{animation:none;background-position:0 50%}}
 </style>
 <script>
 (function(){var t=null;try{t=JSON.parse(localStorage.getItem("giftbox-theme"))}catch(e){}
