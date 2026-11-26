@@ -8,6 +8,8 @@
 //   SMTP_HOST ...   -> any SMTP server, e.g. Gmail with an App password (fine on a VPS)
 // Without either, nothing is sent and the store works as normal.
 const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
 const db = require('./db');
 
 const env = process.env;
@@ -26,6 +28,7 @@ if (RESEND_KEY) {
       const body = { from: m.from, to: list(m.to), subject: m.subject, html: m.html, text: m.text };
       if (m.bcc) body.bcc = list(m.bcc);
       if (m.replyTo) body.reply_to = m.replyTo;
+      if (m.attachments && m.attachments.length) body.attachments = m.attachments.map(a => ({ filename: a.filename, content: a.content.toString('base64'), content_type: a.contentType, content_id: a.cid }));
       const r = await fetch(RESEND_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
@@ -69,14 +72,15 @@ const timeAmman = ts => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Amman
 // Images in emails must be real links (Gmail and others block embedded data images),
 // so the logo and product photos are loaded from the store itself (SITE_URL).
 const ASSET_OK = id => /^[A-Za-z0-9_-]{6,80}$/.test(String(id || ''));
-const photoUrl = id => (siteUrl && ASSET_OK(id) ? `${siteUrl}/_blob/${id}` : '');
+const IMG_BASE = siteUrl || 'https://inline.invalid';
+const photoUrl = id => (ASSET_OK(id) ? `${IMG_BASE}/_blob/${id}` : '');
 const C = { ink: '#17141d', muted: '#7a7280', line: '#efe9ee', rose: '#ae2a4f', pink: '#f48fb6', soft: '#fbf3f6', bg: '#f4f1f4', dark: '#0d0b0f' };
 
 function shell({ dir, lang, preheader, inner, foot }) {
-  const logo = siteUrl
-    ? `<img src="${esc(siteUrl)}/email-logo.png" width="210" alt="giftbox377" style="display:block;margin:0 auto;width:210px;max-width:70%;height:auto;border:0">`
+  const logo = true
+    ? `<img src="${esc(IMG_BASE)}/email-logo.png" width="210" alt="giftbox377" style="display:block;margin:0 auto;width:210px;max-width:70%;height:auto;border:0">`
     : `<div style="font-family:Georgia,serif;font-size:30px;color:#f3c3ad">giftbox377</div>`;
-  return `<!doctype html><html dir="${dir}" lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
+  return `<!doctype html><html dir="${dir}" lang="${lang}" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:${C.bg};font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:${C.ink};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
@@ -261,8 +265,42 @@ async function teamRecipients() {
   return [...out.values()];
 }
 
+// Images are put inside the email itself (inline "cid:" attachments) instead of being loaded
+// from the website, so Gmail, Outlook and phone apps always show the logo and product photos.
+const LOGO_FILE = path.join(__dirname, '..', 'public', 'email-logo.png');
+let logoBytes = null;
+try { logoBytes = fs.readFileSync(LOGO_FILE); } catch (e) { console.error('email-logo.png is missing from the public folder:', e.message); }
+const MAX_PHOTO = 1.5 * 1024 * 1024, MAX_TOTAL = 8 * 1024 * 1024;
+async function inlineImages(html) {
+  const attachments = [], done = new Map(); let total = 0;
+  const esc2 = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = esc2(esc(IMG_BASE));
+  const re = new RegExp(`src="${base}/(email-logo\\.png|_blob/([A-Za-z0-9_-]{6,80}))"`, 'g');
+  const found = [...new Set([...html.matchAll(re)].map(x => x[1]))];
+  for (const key of found) {
+    let bytes = null, mime = 'image/png';
+    if (key === 'email-logo.png') bytes = logoBytes;
+    else {
+      try {
+        const q = await db.pool.query('SELECT mime, data FROM assets WHERE id = $1', [key.slice(6)]);
+        if (q.rows[0] && /^image\//.test(q.rows[0].mime)) { bytes = q.rows[0].data; mime = q.rows[0].mime; }
+      } catch (e) { console.error('Could not load a product photo for the email:', e.message); }
+    }
+    if (bytes && bytes.length <= MAX_PHOTO && total + bytes.length <= MAX_TOTAL) {
+      const cid = key === 'email-logo.png' ? 'gb-logo' : 'gb-' + key.slice(6);
+      const ext = (mime.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
+      attachments.push({ filename: cid + '.' + ext, content: Buffer.from(bytes), contentType: mime, cid, contentDisposition: 'inline' });
+      total += bytes.length; done.set(key, 'cid:' + cid);
+    } else if (siteUrl) done.set(key, `${esc(siteUrl)}/${key}`);   // too big or missing: fall back to the website link
+    else done.set(key, '');
+  }
+  html = html.replace(re, (all, key) => done.get(key) ? `src="${done.get(key)}"` : 'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"');
+  return { html, attachments };
+}
+
 async function send(to, m, extraOpts = {}) {
-  await transport.sendMail({ from: FROM, to, subject: m.subject, text: m.text, html: m.html, ...extraOpts });
+  const { html, attachments } = await inlineImages(m.html);
+  await transport.sendMail({ from: FROM, to, subject: m.subject, text: m.text, html, attachments, ...extraOpts });
 }
 
 async function newOrder(o) {
