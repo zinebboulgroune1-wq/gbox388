@@ -32,6 +32,8 @@ app.use(helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
+  // product photos and the logo are shown inside customers' email apps
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
 // ---------- helpers ----------

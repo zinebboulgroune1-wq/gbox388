@@ -149,8 +149,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .top .icon-btn:hover{background:var(--head-field)}
 .announce,.announce span,.announce b{color:var(--bar-pink)}
 .announce .pink{font-weight:600}
-.menu-btn{display:none}
-@media (max-width:1100px){.nav{display:none}.menu-btn{display:inline-grid}}
+.menu-btn{display:inline-grid}
+@media (max-width:1260px){.nav{display:none}}
 @media (max-width:760px){.search{display:none}.top-in{gap:8px}.pill-btn .lbl{display:none}.pill-btn{padding:0 11px}.logo{font-size:24px}.mobile-search{display:flex!important}.announce span:not(:first-child){display:none}}
 .mobile-search{display:none;margin-top:12px;width:100%;height:44px}
 .announce .wrap{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
@@ -761,6 +761,55 @@ table.vt{min-width:0}.a-tools .segb button{padding:8px 13px;white-space:nowrap}
 .inv-ask .sub{font-size:13px}
 .inv-row{display:flex;gap:8px;min-width:0}.inv-row input{flex:1 1 0;min-width:0;width:auto}.inv-row .btn{flex:none}
 .inv-ask .msg{color:var(--err,#c0392b);font-size:13px}.inv-ask .msg:empty{display:none}
+
+/* ---- side menu ---- */
+@media (max-width:420px){.top .top-actions{gap:6px}}
+@media (max-width:400px){.top #themeBtn{display:none}}
+.sm-drawer{width:min(380px,92vw)}
+.sm-drawer .d-head{padding-block:14px}
+.sm-brand{display:flex;align-items:center;gap:8px;min-height:44px}
+.sm-brand img{height:44px;width:auto;display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,.15))}
+:root:not([data-gb-theme="black"]) .sm-brand{background:#0d0b0f;border-radius:14px;padding:6px 12px}
+#mnav.mnav{display:flex;flex-direction:column;gap:2px;padding-bottom:12px}
+.sm-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 6px 6px}
+.sm-label:first-child{margin-top:4px}
+#mnav .sm-row,#mnav .sm-cat,#mnav .sm-team,.sm-sec>summary{font-family:var(--body);font-size:16px;border:0;border-radius:14px;background:none;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;text-align:start;cursor:pointer}
+#mnav .sm-row:hover,#mnav .sm-cat:hover,.sm-sec>summary:hover{background:var(--surface)}
+#mnav .sm-row .i{width:20px;height:20px;flex:none;color:var(--ribbon)}
+#mnav .sm-row span,#mnav .sm-cat span,.sm-sec>summary span{flex:1;min-width:0}
+#mnav b.num{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface);border-radius:999px;padding:2px 8px;min-width:22px;text-align:center}
+.sm-sec{border-radius:16px}
+.sm-sec[open]{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.sm-sec>summary{list-style:none;font-weight:700;font-size:17px}
+.sm-sec>summary::-webkit-details-marker{display:none}
+.sm-sec>summary .chev{width:18px;height:18px;flex:none;transition:transform .25s;color:var(--muted)}
+.sm-sec[open]>summary .chev{transform:rotate(180deg)}
+.sm-cats{display:flex;flex-direction:column;padding:0 8px 8px}
+#mnav .sm-cat{font-size:15px;padding:9px 12px;color:var(--ink);opacity:.86}
+#mnav .sm-cat[aria-current="true"]{background:var(--surface);opacity:1;font-weight:700}
+#mnav .sm-all{color:var(--ribbon);opacity:1;font-weight:700}
+.sm-prefs{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 6px 4px;padding-top:14px;border-top:1px solid var(--line)}
+#mnav .sm-prefs .m-lang{border:1px solid var(--line)!important;border-radius:999px;padding:8px 14px!important;font-size:14px!important;background:none}
+#mnav .sm-team{margin-top:14px;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:18px}
+#mnav .sm-team:hover{background:var(--ink);opacity:.92}
+#mnav .sm-team .i{width:22px;height:22px;flex:none}
+#mnav .sm-team b{display:block;font-size:16px}
+#mnav .sm-team small{display:block;font-size:12.5px;opacity:.75;margin-top:2px;font-weight:400}
+.credit{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}.credit a{color:var(--ink);font-weight:600;text-decoration:none}.credit a:hover{color:var(--ribbon);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){.credit{padding-bottom:72px}}
+
+/* ---- moving colour on highlighted text ---- */
+:root{--shine-a:#AE2A4F;--shine-b:#D9577F;--shine-c:#B8873F}
+:root[data-gb-theme="black"]{--shine-a:#F27BA0;--shine-b:#F6C1A8;--shine-c:#D3B172}
+.scene h1 em,.scene h2 em,.announce .pink,.footer-shine{--shine-a:#FF8FB5;--shine-b:#F6C9B4;--shine-c:#E3B36B}
+.scene h1 em,.scene h2 em,.sec-head h2 em,.policy h1 em,.announce .pink,.credit a{
+  background:linear-gradient(100deg,var(--shine-a) 0%,var(--shine-b) 25%,var(--shine-c) 50%,var(--shine-b) 75%,var(--shine-a) 100%);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:gbShine 6s linear infinite;padding-inline:.04em}
+.credit a{animation-duration:4s}
+.credit a:hover{-webkit-text-fill-color:transparent;text-decoration:none}
+@keyframes gbShine{from{background-position:0% 50%}to{background-position:-200% 50%}}
+@media (prefers-reduced-motion:reduce){.scene h1 em,.scene h2 em,.sec-head h2 em,.policy h1 em,.announce .pink,.credit a{animation:none}}
 </style>
 <script>
 (function(){var t=null;try{t=JSON.parse(localStorage.getItem("giftbox-theme"))}catch(e){}
@@ -822,6 +871,7 @@ document.documentElement.setAttribute("data-gb-theme",t);})();
       <div><h4 data-t="contact"></h4><ul><li><a class="wa-link" href="https://wa.me/962790179582" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.6z"/><path d="M9 9.5c.3 2.3 2.2 4.4 4.6 5l1.2-1.2-1.8-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-1.8z" fill="currentColor" stroke="none"/></svg><span class="wa-txt"><span data-t="waLabel"></span><bdi dir="ltr">079 017 9582</bdi></span></a></li><li><a class="wa-link tg-link" href="https://t.me/giftbox365" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M21 4.5L2.8 11.4c-.9.4-.9 1.3 0 1.6l4.6 1.5 1.8 5.4c.2.6 1 .8 1.5.3l2.5-2.4 4.7 3.5c.6.4 1.4.1 1.6-.6L22 5.6c.2-.9-.4-1.5-1-1.1z"/><path d="M7.4 14.5l10.1-6.6-7.7 7.8"/></svg><span class="wa-txt"><span data-t="tgLbl"></span><bdi dir="ltr">@giftbox365</bdi></span></a></li><li><a class="wa-link mail-link" href="mailto:gbox41409@gmail.com"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span class="wa-txt"><span data-t="emailLbl"></span><bdi dir="ltr">gbox41409@gmail.com</bdi></span></a></li><li data-t="hours"></li></ul></div>
     </div>
     <p style="margin-top:32px" class="mono" data-t="proto"></p>
+    <p class="credit"><span data-t="madeBy"></span> <a href="https://palentweb.com" target="_blank" rel="noopener" dir="ltr">palentweb.com</a></p>
   </footer>
 </main>
 
@@ -837,8 +887,8 @@ document.documentElement.setAttribute("data-gb-theme",t);})();
   <div class="d-body" id="cartBody"></div>
   <div class="d-foot" id="cartFoot"></div>
 </aside>
-<aside class="drawer left" id="menu" aria-label="Menu">
-  <div class="d-head"><h3 data-t="menu"></h3><button class="icon-btn" data-action="close-all" data-ta="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<aside class="drawer left sm-drawer" id="menu" aria-label="Menu">
+  <div class="d-head"><div class="sm-brand" id="smBrand"></div><button class="icon-btn" data-action="close-all" data-ta="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="d-body"><div class="mnav" id="mnav"></div></div>
 </aside>
 <aside class="drawer wide" id="panel" aria-label="Details">
@@ -907,7 +957,7 @@ const DICT = {
   en: {
     women:"Women", men:"Men", all:"All", allPieces:"All pieces", newIn:"New in", sale:"Sale",
     secWomen:"Women", secMen:"Men", shopWomen:"Shop women", shopMen:"Shop men", allWomen:"All women", allMen:"All men",
-    search:"Search GiftBox", myOrders:"My orders", admin:"Admin", bag:"Bag", yourBag:"Your bag", menu:"Menu", adminDash:"Admin dashboard",
+    search:"Search GiftBox", myOrders:"My orders", admin:"Admin", bag:"Bag", yourBag:"Your bag", menu:"Menu", adminDash:"Admin dashboard", madeBy:"This website was made by", smShop:"Shop", smSecs:"Sections", teamT:"Team login", teamS:"Admin panel for the owner and assistants", teamIn:"Open the admin panel", tgLbl:"Telegram",
     langBtn:"عربي", langAria:"عرض الموقع بالعربية", themeH:"Theme", themeBlack:"Black", themeWhite:"White", toBlack:"Switch to Black mode", toWhite:"Switch to White mode", themeNowBlack:"Black mode on", themeNowWhite:"White mode on",
     annFree:"Free delivery on orders of {n} or more", annCod:"<b>Cash on delivery</b> across Jordan", annWrap:"<b>Gift-wrapped</b> by hand, on request",
     sectionsH:"Shop by <em>section</em>", sectionsSub:"Two collections, one bag, one checkout.",
@@ -971,7 +1021,7 @@ const DICT = {
   ar: {
     women:"نساء", men:"رجال", all:"الكل", allPieces:"كل المنتجات", newIn:"وصل حديثاً", sale:"تخفيضات",
     secWomen:"قسم النساء", secMen:"قسم الرجال", shopWomen:"تسوّقي قسم النساء", shopMen:"تسوّق قسم الرجال", allWomen:"كل منتجات النساء", allMen:"كل منتجات الرجال",
-    search:"ابحث في GiftBox", myOrders:"طلباتي", admin:"الإدارة", bag:"السلة", yourBag:"سلتك", menu:"القائمة", adminDash:"لوحة الإدارة",
+    search:"ابحث في GiftBox", myOrders:"طلباتي", admin:"الإدارة", bag:"السلة", yourBag:"سلتك", menu:"القائمة", adminDash:"لوحة الإدارة", madeBy:"تم تصميم هذا الموقع بواسطة", smShop:"تسوّق", smSecs:"الأقسام", teamT:"دخول الفريق", teamS:"لوحة التحكم للإدارة والمساعدين", teamIn:"افتح لوحة التحكم", tgLbl:"تيليجرام",
     langBtn:"English", langAria:"View the site in English", themeH:"المظهر", themeBlack:"أسود", themeWhite:"أبيض", toBlack:"التبديل إلى الوضع الأسود", toWhite:"التبديل إلى الوضع الأبيض", themeNowBlack:"تم تفعيل الوضع الأسود", themeNowWhite:"تم تفعيل الوضع الأبيض",
     annFree:"توصيل مجاني للطلبات بقيمة {n} أو أكثر", annCod:"<b>الدفع عند الاستلام</b> في كل الأردن", annWrap:"<b>تغليف هدايا</b> يدوي عند الطلب",
     sectionsH:"تسوّق حسب <em>القسم</em>", sectionsSub:"مجموعتان، سلة واحدة، ودفع واحد.",
@@ -1282,8 +1332,34 @@ function renderCats() {
   $("#chips").innerHTML = chipCats.length ? [`<button class="chip" data-action="sec" data-sec="${S.sec}" aria-pressed="${S.cat==="all"}">${esc(secTxt(S.sec, "all"))}</button>`, ...chipCats.map(c => `<button class="chip" data-action="cat" data-cat="${esc(c.id)}" aria-pressed="${S.cat===c.id}">${esc(tr(c, "name"))} <b class="num">${vp.filter(p => p.cat === c.id).length}</b></button>`)].join("") : "";
   $("#chips").hidden = !chipCats.length;
   // mobile menu and footer
-  $("#mnav").innerHTML = `<button class="m-lang" data-action="lang">${DICT[LANG].langBtn}</button><div class="m-theme"><span>${t("themeH")}</span><div class="tseg" role="group" aria-label="${t("themeH")}"><button data-action="theme-set" data-v="black" aria-pressed="${THEME === "black"}"><i></i>${t("themeBlack")}</button><button data-action="theme-set" data-v="white" aria-pressed="${THEME === "white"}"><i></i>${t("themeWhite")}</button></div></div>` + SECS.map(sec => `<div class="m-sec"><button class="m-head" data-action="sec" data-sec="${sec}">${esc(secTxt(sec, "title"))}</button>${catsOf(sec).map(c => `<button class="m-cat" data-action="cat" data-cat="${esc(c.id)}">${esc(tr(c, "name"))}</button>`).join("")}</div>`).join("")
-    + `<button data-action="new-in">${t("newIn")}</button><button data-action="sale-only">${t("sale")}</button><button data-action="go" data-view="orders">${t("myOrders")}</button>` + (S.isAdmin ? `<button data-action="go" data-view="admin">${t("adminDash")}</button>` : "");
+  { const ic = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+    const IC = { bag: ic('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'), spark: ic('<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),
+      tag: ic('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'), box: ic('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
+      chat: ic('<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.6z"/>'), plane: ic('<path d="M21 4.5L2.8 11.4c-.9.4-.9 1.1 0 1.4l4.6 1.4 1.7 5.4c.2.7.6.8 1.1.3l2.6-2.4 4.8 3.6c.8.5 1.4.2 1.6-.8L22.3 6c.3-1.3-.5-1.9-1.3-1.5z"/><path d="M7.4 14.2l9.8-6.4"/>'), cam: ic('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>'),
+      shield: ic('<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/>'), lock: ic('<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
+      chev: '<svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' };
+    const cnt = n => S.loaded.products ? `<b class="num">${n}</b>` : "";
+    const wa = WA_NO, tg = "https://t.me/giftbox365";
+    const lg = document.querySelector(".logo-wm img");
+    $("#smBrand").innerHTML = lg ? `<img src="${lg.getAttribute("src")}" alt="giftbox377">` : "";
+    $("#mnav").innerHTML = `
+      <div class="sm-label">${t("smShop")}</div>
+      <button class="sm-row" data-action="sec" data-sec="all">${IC.bag}<span>${t("allPieces")}</span>${cnt(vp.length)}</button>
+      <button class="sm-row" data-action="new-in">${IC.spark}<span>${t("newIn")}</span></button>
+      <button class="sm-row" data-action="sale-only">${IC.tag}<span>${t("sale")}</span>${cnt(vp.filter(p => +p.salePrice > 0 && +p.salePrice < +p.price).length)}</button>
+      <div class="sm-label">${t("smSecs")}</div>
+      ${SECS.map(sec => { const cs = catsOf(sec), ids = new Set(cs.map(c => c.id)); return `<details class="sm-sec"${S.view === "store" && S.sec === sec ? " open" : ""}>
+        <summary><span>${esc(secTxt(sec, "title"))}</span>${cnt(vp.filter(p => ids.has(p.cat)).length)}${IC.chev}</summary>
+        <div class="sm-cats"><button class="sm-cat sm-all" data-action="sec" data-sec="${sec}"><span>${esc(secTxt(sec, "all"))}</span></button>
+        ${cs.map(c => `<button class="sm-cat" data-action="cat" data-cat="${esc(c.id)}"${S.cat === c.id ? ' aria-current="true"' : ""}><span>${esc(tr(c, "name"))}</span>${cnt(vp.filter(p => p.cat === c.id).length)}</button>`).join("")}</div>
+      </details>`; }).join("")}
+      <div class="sm-label">${t("help")}</div>
+      <button class="sm-row" data-action="go" data-view="orders">${IC.box}<span>${t("myOrders")}</span></button>
+      ${wa ? `<a class="sm-row" href="https://wa.me/${wa}" target="_blank" rel="noopener">${IC.chat}<span>${t("waChat")}</span></a>` : ""}
+      <a class="sm-row" href="${tg}" target="_blank" rel="noopener">${IC.plane}<span>${t("tgLbl")}</span></a>
+      <button class="sm-row" data-action="go" data-view="policy">${IC.shield}<span>${t("paySec")}</span></button>
+      <div class="sm-prefs"><button class="m-lang" data-action="lang">${DICT[LANG].langBtn}</button><div class="tseg" role="group" aria-label="${t("themeH")}"><button data-action="theme-set" data-v="black" aria-pressed="${THEME === "black"}"><i></i>${t("themeBlack")}</button><button data-action="theme-set" data-v="white" aria-pressed="${THEME === "white"}"><i></i>${t("themeWhite")}</button></div></div>
+      <button class="sm-team" data-action="go" data-view="admin">${IC.lock}<span><b>${S.isAdmin ? t("teamIn") : t("teamT")}</b><small>${t("teamS")}</small></span></button>`; }
   $("#footCats").innerHTML = SECS.map(sec => `<div><h4>${esc(secTxt(sec, "title"))}</h4><ul>${catsOf(sec).map(c => `<li><button class="link" style="text-decoration:none;color:inherit" data-action="cat" data-cat="${esc(c.id)}">${esc(tr(c, "name"))}</button></li>`).join("")}</ul></div>`).join("");
 }
 function baseList() {

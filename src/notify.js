@@ -15,6 +15,7 @@ const extra = String(env.NOTIFY_EMAIL || '').split(',').map(s => s.trim()).filte
 const siteUrl = String(env.SITE_URL || '').replace(/\/+$/, '');
 const RESEND_KEY = String(env.RESEND_API_KEY || '').trim();
 const RESEND_URL = env.RESEND_API_URL || 'https://api.resend.com/emails';
+const siteHost = String(env.SITE_URL || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
 const FROM = env.MAIL_FROM || (RESEND_KEY ? 'giftbox377 <orders@gbox377.com>' : env.SMTP_USER);
 const list = v => [].concat(v || []).flatMap(x => String(x).split(',')).map(x => x.trim()).filter(Boolean);
 
@@ -31,11 +32,18 @@ if (RESEND_KEY) {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(15000),
       });
-      if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
+      if (!r.ok) {
+        const t = (await r.text()).slice(0, 300);
+        const hint = /domain/i.test(t) && /verif/i.test(t) ? ' -> verify your domain in Resend (Domains), or set MAIL_FROM=giftbox377 <onboarding@resend.dev> to test'
+          : /own email|testing emails/i.test(t) ? ' -> until your domain is verified, Resend only sends to your own Resend account email'
+          : r.status === 401 || r.status === 403 && /key/i.test(t) ? ' -> check RESEND_API_KEY in Railway Variables' : '';
+        throw new Error(`Resend ${r.status}: ${t}${hint}`);
+      }
       return r.json();
     },
   };
   console.log(`Order emails: sending through Resend as ${FROM}.`);
+  if (!/@/.test(FROM)) console.log('MAIL_FROM looks wrong. Example: giftbox377 <orders@gbox377.com>');
 } else if (env.SMTP_HOST) {
   const port = parseInt(env.SMTP_PORT, 10) || 465;
   transport = nodemailer.createTransport({
@@ -51,71 +59,114 @@ if (RESEND_KEY) {
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n, cur) => `${(+n || 0).toFixed(2)} ${cur || 'JOD'}`;
+const moneyBase = (n, cur) => money(n, cur);
 const CITY_AR = { Amman: 'عمّان', Zarqa: 'الزرقاء', Irbid: 'إربد', Aqaba: 'العقبة', Salt: 'السلط', Madaba: 'مادبا', Jerash: 'جرش', Ajloun: 'عجلون', Karak: 'الكرك', Mafraq: 'المفرق', "Ma'an": 'معان', Tafilah: 'الطفيلة' };
 const city = c => CITY_AR[c] || c;
 const PAY = { cod: 'الدفع عند الاستلام · Cash on delivery', cliq: 'كليك · CliQ (راجع الإيصال في لوحة التحكم)', card: 'بطاقة · Card' };
 const timeAmman = ts => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Amman', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ts));
 
+// ---------- shared email layout (logo header, product photos) ----------
+// Images in emails must be real links (Gmail and others block embedded data images),
+// so the logo and product photos are loaded from the store itself (SITE_URL).
+const ASSET_OK = id => /^[A-Za-z0-9_-]{6,80}$/.test(String(id || ''));
+const photoUrl = id => (siteUrl && ASSET_OK(id) ? `${siteUrl}/_blob/${id}` : '');
+const C = { ink: '#17141d', muted: '#7a7280', line: '#efe9ee', rose: '#ae2a4f', pink: '#f48fb6', soft: '#fbf3f6', bg: '#f4f1f4', dark: '#0d0b0f' };
+
+function shell({ dir, lang, preheader, inner, foot }) {
+  const logo = siteUrl
+    ? `<img src="${esc(siteUrl)}/email-logo.png" width="210" alt="giftbox377" style="display:block;margin:0 auto;width:210px;max-width:70%;height:auto;border:0">`
+    : `<div style="font-family:Georgia,serif;font-size:30px;color:#f3c3ad">giftbox377</div>`;
+  return `<!doctype html><html dir="${dir}" lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
+<body style="margin:0;padding:0;background:${C.bg};font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:${C.ink};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;border-collapse:separate">
+  <tr><td style="background:${C.dark};border-radius:20px 20px 0 0;padding:26px 20px 18px;text-align:center">
+    ${logo}
+  </td></tr>
+  <tr><td style="height:4px;line-height:4px;font-size:0;background:linear-gradient(90deg,#e8a88e,${C.pink},#e8a88e);background-color:${C.pink}">&nbsp;</td></tr>
+  <tr><td style="background:#ffffff;border-radius:0 0 20px 20px;padding:26px 22px 24px">${inner}</td></tr>
+  <tr><td style="padding:16px 10px 0;text-align:center;color:${C.muted};font-size:12px;line-height:1.7">${foot}</td></tr>
+ </table>
+</td></tr></table></body></html>`;
+}
+
+// one product row: photo, name and details, amount
+function itemRows(items, { name, details, amount, end }) {
+  return (items || []).map(it => {
+    const src = photoUrl(it.image);
+    const pic = src
+      ? `<img src="${esc(src)}" width="76" height="76" alt="" style="display:block;width:76px;height:76px;border-radius:14px;border:1px solid ${C.line};object-fit:cover;background:${C.soft}">`
+      : `<div style="width:76px;height:76px;border-radius:14px;background:${esc(it.hex || '#e9dfe5')};text-align:center;line-height:76px;font-size:30px">🎁</div>`;
+    return `<tr>
+      <td width="76" style="padding:12px 0;vertical-align:top;border-bottom:1px solid ${C.line}">${pic}</td>
+      <td style="padding:12px 14px;vertical-align:top;border-bottom:1px solid ${C.line}">
+        <div style="font-weight:bold;font-size:15px;line-height:1.4">${esc(name(it))}</div>
+        <div style="color:${C.muted};font-size:13px;margin-top:3px;line-height:1.5">${esc(details(it))}</div>
+      </td>
+      <td style="padding:12px 0;vertical-align:top;text-align:${end};white-space:nowrap;font-weight:bold;font-size:14px;border-bottom:1px solid ${C.line}" dir="ltr">${amount(it)}</td>
+    </tr>`;
+  }).join('');
+}
+
+const sumRow = (k, v, end, big) => `<tr><td style="padding:${big ? '12px 0 0' : '5px 0'};color:${big ? C.ink : C.muted};font-size:${big ? 18 : 14}px;${big ? 'font-weight:bold' : ''}">${k}</td><td style="padding:${big ? '12px 0 0' : '5px 0'};text-align:${end};font-size:${big ? 18 : 14}px;${big ? `font-weight:bold;color:${C.rose}` : ''}" dir="ltr">${v}</td></tr>`;
+const pill = t => `<span dir="ltr" style="display:inline-block;background:${C.soft};color:${C.rose};border:1px solid #f3d3df;border-radius:999px;padding:6px 14px;font-family:'Courier New',monospace;font-weight:bold;font-size:15px">${esc(t)}</span>`;
+const button = (href, label, bg) => `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;padding:13px 26px;border-radius:999px;font-weight:bold;font-size:15px">${label}</a>`;
+const phoneLtr = p => `<span dir="ltr" style="unicode-bidi:isolate;direction:ltr;white-space:nowrap">&#8206;${esc(p)}&#8206;</span>`;
+
 function orderEmail(o) {
   const cur = o.currency || 'JOD';
   const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
-  const rows = (o.items || []).map(it => `
-    <tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(it.nameAr || it.name)}<div style="color:#777;font-size:13px">${esc(it.name)} · ${esc(it.color)}${it.size && it.size !== 'One size' ? ' · ' + esc(it.size) : ''}</div></td>
-    <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${it.qty}</td>
-    <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:left;white-space:nowrap">${money(it.price * it.qty, cur)}</td></tr>`).join('');
-  const line = (k, v) => `<tr><td style="padding:3px 0;color:#666">${k}</td><td style="padding:3px 0;text-align:left">${v}</td></tr>`;
-  const html = `<!doctype html><html dir="rtl" lang="ar"><body style="margin:0;background:#f4f2f5;font-family:Tahoma,Arial,sans-serif;color:#17141d">
-  <div style="max-width:560px;margin:0 auto;padding:20px">
-   <div style="background:#0d0b0f;color:#fff;border-radius:14px 14px 0 0;padding:18px 22px">
-     <div style="color:#ff8fb5;font-size:13px">giftbox377</div>
-     <div style="font-size:22px;font-weight:bold;margin-top:4px">طلب جديد ${esc(o.id)}</div>
-     <div style="color:#ccc;font-size:13px;margin-top:4px">${esc(timeAmman(o.at))} · ${money(o.total, cur)}</div>
-   </div>
-   <div style="background:#fff;border-radius:0 0 14px 14px;padding:22px">
-     <h3 style="margin:0 0 8px;font-size:16px">الزبون</h3>
-     <table style="width:100%;border-collapse:collapse;font-size:14px">
-       ${line('الاسم', esc(o.name))}
-       ${line('الموبايل', `<a href="tel:${esc(String(o.phone).replace(/\s/g, ''))}" dir="ltr">${esc(o.phone)}</a> · <a href="${wa}">واتساب</a>`)}
-       ${line('العنوان', `${esc(o.address)}<br>${esc(o.district)}، ${esc(city(o.city))}`)}
-       ${o.deliveryNotes ? line('ملاحظات التوصيل', esc(o.deliveryNotes)) : ''}
-       ${o.email ? line('الإيميل', `<a href="mailto:${esc(o.email)}" dir="ltr">${esc(o.email)}</a> · أُرسلت له الفاتورة`) : ''}
-       ${line('الدفع', esc(PAY[o.payment] || o.payment))}
-     </table>
-     <h3 style="margin:18px 0 6px;font-size:16px">المنتجات</h3>
-     <table style="width:100%;border-collapse:collapse;font-size:14px">
-       <tr style="color:#777;font-size:12px"><td>المنتج</td><td style="text-align:center">الكمية</td><td style="text-align:left">المبلغ</td></tr>${rows}
-     </table>
-     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px">
-       ${line('المجموع', money(o.subtotal, cur))}
-       ${o.discount ? line(`خصم ${esc(o.promo)}`, '−' + money(o.discount, cur)) : ''}
-       ${line('التوصيل', o.ship ? money(o.ship, cur) : 'مجاني')}
-       ${o.wrap ? line('تغليف هدية', money(o.wrap, cur)) : ''}
-       <tr><td style="padding:8px 0;font-weight:bold;font-size:16px">الإجمالي</td><td style="padding:8px 0;text-align:left;font-weight:bold;font-size:16px">${money(o.total, cur)}</td></tr>
-     </table>
-     ${o.wrap && o.note ? `<p style="background:#fbeef3;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0">بطاقة الهدية: ${esc(o.note)}</p>` : ''}
-     ${siteUrl ? `<p style="margin:20px 0 0"><a href="${esc(siteUrl)}/#admin" style="display:inline-block;background:#ae2a4f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold">افتح لوحة التحكم</a></p>` : ''}
-   </div>
-   <p style="color:#999;font-size:12px;text-align:center">وصلك هذا الإيميل لأنك من فريق giftbox377 (المدير، أو مساعد له صلاحية الطلبات).</p>
-  </div></body></html>`;
+  const kv = (k, v) => `<tr><td style="padding:6px 0;color:${C.muted};font-size:13px;width:92px;vertical-align:top">${k}</td><td style="padding:6px 0;font-size:14px;line-height:1.6">${v}</td></tr>`;
+  const rows = itemRows(o.items, {
+    name: it => it.nameAr || it.name,
+    details: it => [it.name, it.colorAr || it.color, it.size && it.size !== 'One size' ? 'مقاس ' + it.size : '', `${it.qty} × ${money(it.price, cur)}`].filter(Boolean).join(' · '),
+    amount: it => money(it.price * it.qty, cur), end: 'left',
+  });
+  const inner = `
+    <div style="text-align:center">
+      <div style="font-size:24px;font-weight:bold">🛍️ طلب جديد</div>
+      <div style="margin-top:10px">${pill(o.id)}</div>
+      <div style="color:${C.muted};font-size:13px;margin-top:8px" dir="ltr">${esc(timeAmman(o.at))}</div>
+      <div style="font-size:26px;font-weight:bold;color:${C.rose};margin-top:6px" dir="ltr">${money(o.total, cur)}</div>
+    </div>
+    <div style="background:${C.soft};border-radius:16px;padding:14px 16px;margin-top:20px">
+      <div style="font-weight:bold;font-size:15px;margin-bottom:4px">👤 الزبون</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${kv('الاسم', esc(o.name))}
+        ${kv('الموبايل', `<a href="tel:${esc(String(o.phone).replace(/\s/g, ''))}" style="color:${C.ink}">${phoneLtr(o.phone)}</a> &nbsp;·&nbsp; <a href="${wa}" style="color:#1fa855;font-weight:bold">واتساب</a>`)}
+        ${kv('العنوان', `${esc(o.address)}<br>${esc(o.district)}، ${esc(city(o.city))}`)}
+        ${o.deliveryNotes ? kv('ملاحظات', esc(o.deliveryNotes)) : ''}
+        ${o.email ? kv('الإيميل', `<a href="mailto:${esc(o.email)}" dir="ltr" style="color:${C.rose}">${esc(o.email)}</a><div style="color:${C.muted};font-size:12px">أُرسلت له الفاتورة</div>`) : ''}
+        ${kv('الدفع', esc(PAY[o.payment] || o.payment))}
+      </table>
+    </div>
+    <div style="font-weight:bold;font-size:15px;margin:22px 0 2px">📦 المنتجات</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px">
+      ${sumRow('المجموع', money(o.subtotal, cur), 'left')}
+      ${o.discount ? sumRow(`خصم ${esc(o.promo)}`, '−' + money(o.discount, cur), 'left') : ''}
+      ${sumRow(`التوصيل (${esc(city(o.city))})`, o.ship ? money(o.ship, cur) : 'مجاني', 'left')}
+      ${o.wrap ? sumRow('كرت الهدايا', money(o.wrap, cur), 'left') : ''}
+      ${sumRow('الإجمالي', money(o.total, cur), 'left', true)}
+    </table>
+    ${o.wrap && o.note ? `<div style="background:${C.soft};border-right:4px solid ${C.pink};border-radius:12px;padding:12px 14px;font-size:14px;margin-top:16px;line-height:1.6">💌 <b>نص كرت الهدايا:</b> ${esc(o.note)}</div>` : ''}
+    ${siteUrl ? `<div style="text-align:center;margin-top:24px">${button(siteUrl + '/#admin', 'افتح لوحة التحكم', C.rose)}</div>` : ''}`;
+  const html = shell({ dir: 'rtl', lang: 'ar', preheader: `طلب جديد ${o.id} · ${money(o.total, cur)} · ${o.name}`, inner,
+    foot: 'وصلك هذا الإيميل لأنك من فريق giftbox377 (المدير، أو مساعد له صلاحية الطلبات).' });
   const text = [
-    `طلب جديد ${o.id} · New order`,
-    `${timeAmman(o.at)} · ${money(o.total, cur)}`,
-    '',
+    `طلب جديد ${o.id} · New order`, `${timeAmman(o.at)} · ${money(o.total, cur)}`, '',
     `الاسم: ${o.name}`, `الموبايل: ${o.phone}`, `العنوان: ${o.address}، ${o.district}، ${city(o.city)}`,
-    o.deliveryNotes ? `ملاحظات: ${o.deliveryNotes}` : '',
-    o.email ? `الإيميل: ${o.email}` : '',
-    `الدفع: ${PAY[o.payment] || o.payment}`,
-    '',
-    ...(o.items || []).map(it => `- ${it.qty} × ${it.name} (${it.color}${it.size && it.size !== 'One size' ? ', ' + it.size : ''}) = ${money(it.price * it.qty, cur)}`),
-    '',
-    `الإجمالي: ${money(o.total, cur)}`,
-    siteUrl ? `لوحة التحكم: ${siteUrl}/#admin` : '',
+    o.deliveryNotes ? `ملاحظات: ${o.deliveryNotes}` : '', o.email ? `الإيميل: ${o.email}` : '', `الدفع: ${PAY[o.payment] || o.payment}`, '',
+    ...(o.items || []).map(it => `- ${it.qty} × ${it.name} (${it.color}${it.size && it.size !== 'One size' ? ', ' + it.size : ''}) = ${money(it.price * it.qty, cur)}`), '',
+    `الإجمالي: ${money(o.total, cur)}`, siteUrl ? `لوحة التحكم: ${siteUrl}/#admin` : '',
   ].filter(x => x !== '').join('\n');
   return { subject: `🛍️ طلب جديد ${o.id} · ${money(o.total, cur)} · ${o.name}`, html, text };
 }
 
 // ---------- customer invoice ----------
-const SHOP = { wa: '962790179582', waShow: '079 017 9582', mail: 'gbox41409@gmail.com', web: 'gbox377.com' };
+const SHOP = { wa: '962790179582', waShow: '079 017 9582', mail: 'gbox41409@gmail.com', ig: '', tg: 'https://t.me/giftbox365', web: 'gbox377.com' };
+async function refreshShop() {}
 const T = {
   ar: {
     dir: 'rtl', subject: (o, m) => `فاتورة طلبك ${o.id} · giftbox377`, inv: 'فاتورة', hi: n => `شكراً لك ${n}!`,
@@ -139,52 +190,49 @@ const T = {
 
 function invoiceEmail(o) {
   const L = T[o.lang === 'ar' ? 'ar' : 'en'], cur = o.currency || 'JOD', rtl = L.dir === 'rtl';
-  const end = rtl ? 'left' : 'right';
+  const money = (n, c) => moneyBase(n, c, !rtl);
+  const end = rtl ? 'left' : 'right', start = rtl ? 'right' : 'left';
   const first = String(o.name || '').split(' ')[0];
   const waTrack = `https://wa.me/${SHOP.wa}?text=${encodeURIComponent(L.waMsg(o.id))}`;
   const detail = it => [it.color && it.color !== 'Default' ? `${L.color}: ${L.col(it)}` : '', it.size && it.size !== 'One size' ? `${L.size}: ${it.size}` : ''].filter(Boolean).join(' · ');
-  const rows = (o.items || []).map(it => `
-    <tr><td style="padding:10px 0;border-bottom:1px solid #eee">${esc(L.name(it))}${detail(it) ? `<div style="color:#777;font-size:13px">${esc(detail(it))}</div>` : ''}</td>
-    <td style="padding:10px 8px;border-bottom:1px solid #eee;text-align:center">${it.qty}</td>
-    <td style="padding:10px 0;border-bottom:1px solid #eee;text-align:${end};white-space:nowrap" dir="ltr">${money(it.price * it.qty, cur)}</td></tr>`).join('');
-  const line = (k, v, b) => `<tr><td style="padding:4px 0;color:${b ? '#17141d' : '#666'};${b ? 'font-weight:bold;font-size:17px;padding-top:10px' : ''}">${k}</td><td style="padding:4px 0;text-align:${end};${b ? 'font-weight:bold;font-size:17px;padding-top:10px' : ''}" dir="ltr">${v}</td></tr>`;
-  const html = `<!doctype html><html dir="${L.dir}" lang="${rtl ? 'ar' : 'en'}"><body style="margin:0;background:#f4f2f5;font-family:Tahoma,Arial,sans-serif;color:#17141d">
-  <div style="max-width:560px;margin:0 auto;padding:20px">
-   <div style="background:#0d0b0f;color:#fff;border-radius:14px 14px 0 0;padding:20px 22px">
-     <div style="color:#ff8fb5;font-size:14px;font-weight:bold;letter-spacing:.5px">giftbox377</div>
-     <div style="font-size:22px;font-weight:bold;margin-top:6px">${L.inv} ${esc(o.id)}</div>
-     <div style="color:#ccc;font-size:13px;margin-top:4px">${L.date}: <span dir="ltr">${esc(timeAmman(o.at))}</span></div>
-   </div>
-   <div style="background:#fff;border-radius:0 0 14px 14px;padding:22px">
-     <h2 style="margin:0 0 6px;font-size:18px">${esc(L.hi(first))}</h2>
-     <p style="margin:0 0 16px;color:#555;font-size:14px;line-height:1.6">${L.got}</p>
-     <table style="width:100%;border-collapse:collapse;font-size:14px">
-       <tr style="color:#777;font-size:12px"><td>${L.item}</td><td style="text-align:center">${L.qty}</td><td style="text-align:${end}">${L.amt}</td></tr>${rows}
-     </table>
-     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px">
-       ${line(L.sub, money(o.subtotal, cur))}
-       ${o.discount ? line(esc(L.disc(o.promo)), '−' + money(o.discount, cur)) : ''}
-       ${line(L.ship, o.ship ? money(o.ship, cur) : L.free)}
-       ${o.wrap ? line(L.wrap, money(o.wrap, cur)) : ''}
-       ${line(L.total, money(o.total, cur), true)}
-     </table>
-     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:16px;background:#faf8fb;border-radius:10px">
-       <tr><td style="padding:12px 14px;vertical-align:top;width:50%">
-         <div style="color:#777;font-size:12px">${L.pay}</div><div style="margin-top:2px">${esc(L.payN[o.payment] || o.payment)}</div>
-         ${o.payment === 'cliq' ? `<div style="color:#8a6d1a;font-size:12px;margin-top:4px">${L.cliqNote}</div>` : ''}
-         <div style="color:#777;font-size:12px;margin-top:10px">${L.when}</div><div style="margin-top:2px">${L.whenV}</div>
-         <div style="color:#2f7d4f;font-size:12px;margin-top:4px">${L.inspect}</div>
-       </td><td style="padding:12px 14px;vertical-align:top">
-         <div style="color:#777;font-size:12px">${L.to}</div>
-         <div style="margin-top:2px;line-height:1.55">${esc(o.name)}<br><span dir="ltr" style="unicode-bidi:isolate;direction:ltr">&#8206;${esc(o.phone)}&#8206;</span><br>${esc(o.address)}<br>${esc(o.district)}، ${esc(L.city(o.city))}</div>
-       </td></tr>
-     </table>
-     ${o.wrap && o.note ? `<p style="background:#fbeef3;border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0 0">${L.card}: ${esc(o.note)}</p>` : ''}
-     <p style="margin:20px 0 0;text-align:center"><a href="${waTrack}" style="display:inline-block;background:#1fa855;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">${L.track}</a></p>
-     <p style="margin:20px 0 0;color:#666;font-size:13px;text-align:center;line-height:1.7">${L.help}<br>
-       <a href="https://wa.me/${SHOP.wa}" style="color:#ae2a4f" dir="ltr">${SHOP.waShow}</a> · <a href="mailto:${SHOP.mail}" style="color:#ae2a4f">${SHOP.mail}</a> · <a href="https://${SHOP.web}" style="color:#ae2a4f">${SHOP.web}</a></p>
-   </div>
-  </div></body></html>`;
+  const rows = itemRows(o.items, {
+    name: it => L.name(it),
+    details: it => [detail(it), `${it.qty} × ${money(it.price, cur)}`].filter(Boolean).join(' · '),
+    amount: it => money(it.price * it.qty, cur), end,
+  });
+  const igHandle = (SHOP.ig.match(/instagram\.com\/([^/?#]+)/) || [])[1] || '';
+  const infoCell = (icon, title, body) => `<td width="50%" style="padding:14px 16px;vertical-align:top;background:${C.soft};border-radius:16px">
+      <div style="font-size:12px;color:${C.muted}">${icon} ${title}</div><div style="margin-top:4px;font-size:14px;line-height:1.6">${body}</div></td>`;
+  const inner = `
+    <div style="text-align:center">
+      <div style="font-size:24px;font-weight:bold">${esc(L.hi(first))} 💗</div>
+      <p style="margin:8px 0 0;color:${C.muted};font-size:14px;line-height:1.7">${L.got}</p>
+      <div style="margin-top:14px;font-size:12px;color:${C.muted}">${L.no}</div>
+      <div style="margin-top:6px">${pill(o.id)}</div>
+      <div style="color:${C.muted};font-size:12px;margin-top:8px">${L.date}: <span dir="ltr">${esc(timeAmman(o.at))}</span></div>
+    </div>
+    <div style="font-weight:bold;font-size:15px;margin:24px 0 2px;text-align:${start}">🛍️ ${rtl ? 'منتجاتك' : 'Your items'}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px">
+      ${sumRow(L.sub, money(o.subtotal, cur), end)}
+      ${o.discount ? sumRow(esc(L.disc(o.promo)), '−' + money(o.discount, cur), end) : ''}
+      ${sumRow(L.ship, o.ship ? money(o.ship, cur) : L.free, end)}
+      ${o.wrap ? sumRow(L.wrap, money(o.wrap, cur), end) : ''}
+      ${sumRow(L.total, money(o.total, cur), end, true)}
+    </table>
+    ${o.wrap && o.note ? `<div style="background:${C.soft};border-${start}:4px solid ${C.pink};border-radius:12px;padding:12px 14px;font-size:14px;margin-top:16px;line-height:1.6">💌 <b>${L.card}:</b> ${esc(o.note)}</div>` : ''}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;border-collapse:separate;border-spacing:8px 0"><tr>
+      ${infoCell('💳', L.pay, `${esc(L.payN[o.payment] || o.payment)}${o.payment === 'cliq' ? `<div style="color:#8a6d1a;font-size:12px;margin-top:4px">${L.cliqNote}</div>` : ''}
+        <div style="font-size:12px;color:${C.muted};margin-top:10px">🚚 ${L.when}</div><div>${L.whenV}</div><div style="color:#2f7d4f;font-size:12px;margin-top:2px">✓ ${L.inspect}</div>`)}
+      ${infoCell('📍', L.to, `${esc(o.name)}<br>${phoneLtr(o.phone)}<br>${esc(o.address)}<br>${esc(o.district)}${rtl ? '، ' : ', '}${esc(L.city(o.city))}`)}
+    </tr></table>
+    ${SHOP.wa ? `<div style="text-align:center;margin-top:24px">${button(waTrack, L.track, '#1fa855')}</div>` : ''}`;
+  const foot = `${L.help}<br>${[SHOP.wa && `<a href="https://wa.me/${SHOP.wa}" style="color:${C.rose};text-decoration:none" dir="ltr">WhatsApp ${esc(SHOP.waShow)}</a>`,
+      SHOP.ig && `<a href="${esc(SHOP.ig)}" style="color:${C.rose};text-decoration:none" dir="ltr">Instagram @${esc(igHandle)}</a>`,
+      SHOP.tg && `<a href="${esc(SHOP.tg)}" style="color:${C.rose};text-decoration:none" dir="ltr">Telegram</a>`,
+      SHOP.mail && `<a href="mailto:${esc(SHOP.mail)}" style="color:${C.rose};text-decoration:none">${esc(SHOP.mail)}</a>`,
+      SHOP.web && `<a href="https://${esc(SHOP.web)}" style="color:${C.rose};text-decoration:none">${esc(SHOP.web)}</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ')}`;
+  const html = shell({ dir: L.dir, lang: rtl ? 'ar' : 'en', preheader: `${L.inv} ${o.id} · ${money(o.total, cur)}`, inner, foot });
   const text = [
     `giftbox377 · ${L.inv} ${o.id}`, `${L.date}: ${timeAmman(o.at)}`, '', L.hi(first), L.got, '',
     ...(o.items || []).map(it => `- ${it.qty} × ${L.name(it)}${detail(it) ? ` (${detail(it)})` : ''} = ${money(it.price * it.qty, cur)}`), '',
@@ -193,7 +241,7 @@ function invoiceEmail(o) {
     `${L.total}: ${money(o.total, cur)}`, '',
     `${L.pay}: ${L.payN[o.payment] || o.payment}`, `${L.when}: ${L.whenV}`, L.inspect,
     `${L.to}: ${o.name}, ${o.phone}, ${o.address}, ${o.district}, ${L.city(o.city)}`, '',
-    `${L.track}: ${waTrack}`, `${L.help} ${SHOP.waShow} · ${SHOP.mail} · ${SHOP.web}`,
+    SHOP.wa ? `${L.track}: ${waTrack}` : '', `${L.help} ${[SHOP.waShow && 'WhatsApp ' + SHOP.waShow, SHOP.ig, SHOP.mail, SHOP.web].filter(Boolean).join(' · ')}`,
   ].filter(x => x !== '').join('\n');
   return { subject: L.subject(o), html, text };
 }
@@ -219,15 +267,20 @@ async function send(to, m, extraOpts = {}) {
 
 async function newOrder(o) {
   if (!transport) return;
+  await refreshShop();
   const team = await teamRecipients();
+  console.log(`New order ${o.id}: emailing ${team.length} team address(es)${o.email ? ' and the customer' : ''}.`);
   const jobs = [];
-  if (team.length) {
-    // bcc so assistants don't see each other's addresses; reply goes to the customer when they gave an email
-    jobs.push(send(FROM, orderEmail(o), { bcc: team.join(', '), ...(o.email ? { replyTo: o.email } : {}) })
-      .catch(e => console.error(`Team email for ${o.id} could not be sent:`, e.message)));
+  // one email per team member: nobody sees the others' addresses, and one wrong address can't stop the rest
+  const m = orderEmail(o);
+  for (const to of team) {
+    jobs.push(send(to, m, o.email ? { replyTo: o.email } : {})
+      .then(() => console.log(`Team email for ${o.id} sent to ${to}.`))
+      .catch(e => console.error(`Team email for ${o.id} to ${to} could not be sent:`, e.message)));
   }
   if (o.email) {
     jobs.push(send(o.email, invoiceEmail(o), { replyTo: env.REPLY_TO || SHOP.mail })
+      .then(() => console.log(`Invoice for ${o.id} sent to the customer.`))
       .catch(e => console.error(`Invoice for ${o.id} could not be sent:`, e.message)));
   }
   await Promise.all(jobs);
@@ -235,8 +288,10 @@ async function newOrder(o) {
 
 async function sendInvoice(o) {
   if (!transport || !o || !o.email) return false;
+  await refreshShop();
   try { await send(o.email, invoiceEmail(o), { replyTo: env.REPLY_TO || SHOP.mail }); return true; }
   catch (e) { console.error(`Invoice for ${o.id} could not be sent:`, e.message); return false; }
+  finally { console.log(`Invoice for ${o.id} requested.`); }
 }
 
 module.exports = { newOrder, sendInvoice, orderEmail, invoiceEmail, teamRecipients };
