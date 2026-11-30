@@ -825,6 +825,61 @@ table.vt{min-width:0}.a-tools .segb button{padding:8px 13px;white-space:nowrap}
 .card:nth-child(3n+2) h3 button{animation-delay:-3s}.card:nth-child(3n) h3 button{animation-delay:-6s}
 @keyframes gbInk{0%{background-position:100% 50%}100%{background-position:-150% 50%}}
 @media (prefers-reduced-motion:reduce){.scene h1,.scene h2,.sec-head h2,.policy h1,.cf-hero h1,.pdp-info h2,.cat-name,.svc b,.foot h4,.d-head h3,.card h3 button,.price .sale,.pdp-price .sale,.policy-list h2,.policy-outro,.sm-sec>summary span,.sm-label{animation:none;background-position:0 50%}}
+
+/* ---- shop by section: editorial cards with real product photos ---- */
+#sections.sections{display:grid;grid-template-columns:1fr;gap:22px;grid-auto-rows:auto}
+.sx{--sx-a:#3b1426;--sx-b:#160810;--sx-acc:#FF8FB5;--sx-acc2:#F3C3AD;position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:520px;border-radius:28px;overflow:hidden;color:#fff;background:radial-gradient(120% 140% at 0% 0%,var(--sx-a),var(--sx-b) 70%);box-shadow:0 30px 60px -34px rgba(60,10,35,.55),inset 0 0 0 1px rgba(255,255,255,.07);isolation:isolate}
+.sx-men{--sx-a:#232a38;--sx-b:#0c0e13;--sx-acc:#C9D6EA;--sx-acc2:#E8C28F}
+.sx-flip{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.sx-flip .sx-media{order:2}
+.sx-media{position:relative;display:grid;gap:10px;padding:14px;min-height:0;contain:size}
+.sx-n3{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.sx-n3{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr}
+.sx-n3 .sx-im0{grid-row:1/3}
+.sx-n2{grid-template-columns:1fr 1fr}
+.sx-n1{grid-template-columns:1fr}
+.sx-im{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:18px;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s;filter:saturate(1.04) contrast(1.03)}
+.sx:hover .sx-im{transform:scale(1.035)}
+.sx:hover .sx-im1{transition-delay:.05s}.sx:hover .sx-im2{transition-delay:.1s}
+.sx-art{place-items:center;grid-template-columns:repeat(2,1fr);align-content:center;padding:34px}
+.sx-art svg{width:100%;max-width:200px;height:auto;justify-self:center;filter:drop-shadow(0 22px 26px rgba(0,0,0,.35))}
+.sx-art svg:first-child{grid-column:1/-1;max-width:240px}
+.sx-body{position:relative;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:44px clamp(26px,4vw,56px);min-width:0}
+.sx-body::before{content:"";position:absolute;inset:auto auto -120px -120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sx-acc) 22%,transparent),transparent 70%);z-index:-1;pointer-events:none}
+.sx-eb{display:flex;align-items:center;gap:10px;margin:0;color:var(--sx-acc2);font-size:12px;letter-spacing:.14em}
+.sx-eb i{width:28px;height:1px;background:currentColor;opacity:.6}
+.sx h3{font-family:var(--display);font-weight:500;font-size:clamp(44px,5.6vw,78px);line-height:.98;letter-spacing:-.02em;margin:0}
+.sx h3 button{border:0;background:none;padding:0;font:inherit;text-align:start;color:#fff;cursor:pointer}
+.sx-cnt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 0;font-size:14.5px;color:rgba(255,255,255,.72)}
+.sx-cnt b{color:#fff;font-weight:600}
+.sx-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.sx-cat{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 10px 6px 6px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:13.5px;text-align:start;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+[dir="rtl"] .sx-cat{padding:6px 6px 6px 10px}
+.sx-cat:hover{background:rgba(255,255,255,.12);border-color:color-mix(in srgb,var(--sx-acc) 60%,transparent);transform:translateY(-1px)}
+.sx-th{flex:none;width:38px;height:38px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.sx-th img{width:100%;height:100%;object-fit:cover;display:block}
+.sx-th svg{width:30px;height:30px}
+.sx-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-cat b{flex:none;font-size:11.5px;font-weight:600;color:var(--sx-acc);opacity:.95}
+.sx .sx-cta{align-self:flex-start;margin-top:8px;background:#fff;color:#14090f;padding:14px 24px;box-shadow:0 12px 28px -12px rgba(0,0,0,.6)}
+.sx-men .sx-cta{color:#0c0e13}
+.sx .sx-cta:hover{background:var(--sx-acc2)}
+@media (max-width:900px){
+  .sx,.sx-flip{grid-template-columns:1fr;min-height:0}
+  .sx-flip .sx-media{order:0}
+  .sx-media{height:300px;padding:10px 10px 0;contain:none}
+  .sx-n3{grid-template-columns:1.3fr 1fr}
+  .sx-body{padding:24px 20px 26px;gap:12px}
+  .sx h3{font-size:46px}
+  .sx-cats{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding-inline:20px;scroll-snap-type:x proximity}
+  .sx-cats::-webkit-scrollbar{display:none}
+  .sx-cat{flex:none;scroll-snap-align:start;max-width:210px}
+  .sx .sx-cta{align-self:stretch;justify-content:center}
+}
+@media (max-width:420px){.sx-media{height:250px}}
+@media (prefers-reduced-motion:reduce){.sx-im{transition:none}.sx:hover .sx-im{transform:none}}
+.sx h3 button{--ink-a:#FFFFFF;--ink-b:var(--sx-acc);--ink-c:var(--sx-acc2);background-image:linear-gradient(100deg,var(--ink-a) 0%,var(--ink-a) 22%,var(--ink-b) 40%,var(--ink-c) 50%,var(--ink-b) 60%,var(--ink-a) 78%,var(--ink-a) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gbInk 8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sx h3 button{animation:none}}
 </style>
 <script>
 (function(){var t=null;try{t=JSON.parse(localStorage.getItem("giftbox-theme"))}catch(e){}
@@ -1334,12 +1389,27 @@ function renderCats() {
       <div class="dd" role="menu"><button role="menuitem" data-action="sec" data-sec="${sec}"><b>${esc(secTxt(sec, "all"))}</b></button>${catsOf(sec).map(c => `<button role="menuitem" data-action="cat" data-cat="${esc(c.id)}">${esc(tr(c, "name"))}</button>`).join("")}</div></div>`).join("")
     + `<div class="nav-item"><button data-action="new-in">${t("newIn")}</button></div><div class="nav-item"><button data-action="sale-only" aria-current="${F.sale}">${t("sale")}</button></div>`;
   // the two section tiles on the homepage
-  $("#sections").innerHTML = SECS.map((sec, si) => { const cats = catsOf(sec), n = vp.filter(p => secOf(p) === sec).length; return `
-    <article class="sect ${secTheme(sec, si)}">
-      <div class="sect-top"><p class="eyebrow mono">GiftBox · ${esc(secTxt(sec, "label"))}</p><h3><button data-action="sec" data-sec="${sec}">${esc(secTxt(sec, "title"))}</button></h3><p class="cnt num">${S.loaded.products ? piecesTxt(n) + " · " : ""}${t("nCats", {n: cats.length})}</p></div>
-      <div class="sect-art" aria-hidden="true">${(SECT_ART[sec] || (cats.length ? cats.slice(0, 3).map(c => [c.icon || "giftbox", c.tint || "#AE2A4F"]) : [["giftbox", "#AE2A4F"]])).map(a => svg(a[0], a[1])).join("")}</div>
-      <div class="sect-cats">${cats.map(c => `<button data-action="cat" data-cat="${esc(c.id)}">${esc(tr(c, "name"))}</button>`).join("")}</div>
-      <button class="btn sect-cta" data-action="sec" data-sec="${sec}">${esc(secTxt(sec, "shop"))} ${I.arrow}</button>
+  $("#sections").innerHTML = SECS.map((sec, si) => {
+    const cats = catsOf(sec), inSec = vp.filter(p => secOf(p) === sec), n = inSec.length, theme = secTheme(sec, si);
+    // up to 3 real product photos, from different categories when possible
+    const pics = [], seenCat = new Set();
+    for (const pass of [0, 1]) for (const p of inSec) { const im = imagesOf(p)[0]; if (!im || pics.includes(im) || pics.length >= 3) continue; if (pass === 0 && seenCat.has(p.cat)) continue; seenCat.add(p.cat); pics.push(im); }
+    const thumbOf = c => { const p = inSec.find(p => p.cat === c.id && imagesOf(p)[0]); return p ? imagesOf(p)[0] : ""; };
+    const cntOf = c => inSec.filter(p => p.cat === c.id).length;
+    const art = (SECT_ART[sec] || (cats.length ? cats.slice(0, 3).map(c => [c.icon || "giftbox", c.tint || "#AE2A4F"]) : [["giftbox", "#AE2A4F"]]));
+    const media = pics.length >= 1
+      ? `<div class="sx-media sx-n${pics.length}">${pics.map((id, k) => `<img class="sx-im sx-im${k}" src="${imgUrl(id)}" alt="" loading="lazy" decoding="async">`).join("")}</div>`
+      : `<div class="sx-media sx-art">${art.map(a => svg(a[0], a[1])).join("")}</div>`;
+    return `
+    <article class="sx sx-${theme}${si % 2 ? " sx-flip" : ""}">
+      ${media}
+      <div class="sx-body">
+        <p class="sx-eb mono"><span>GiftBox</span><i></i><span>${esc(secTxt(sec, "label"))}</span></p>
+        <h3><button data-action="sec" data-sec="${sec}">${esc(secTxt(sec, "title"))}</button></h3>
+        <p class="sx-cnt num">${S.loaded.products ? `<b>${piecesTxt(n)}</b><span>·</span>` : ""}<span>${t("nCats", {n: cats.length})}</span></p>
+        <div class="sx-cats">${cats.map(c => { const th = thumbOf(c), k = cntOf(c); return `<button class="sx-cat" data-action="cat" data-cat="${esc(c.id)}"><span class="sx-th">${th ? `<img src="${imgUrl(th)}" alt="" loading="lazy" decoding="async">` : svg(c.icon || "giftbox", c.tint || "#AE2A4F")}</span><span class="sx-cn">${esc(tr(c, "name"))}</span>${S.loaded.products && k ? `<b class="num">${k}</b>` : ""}</button>`; }).join("")}</div>
+        <button class="btn sx-cta" data-action="sec" data-sec="${sec}">${esc(secTxt(sec, "shop"))} ${I.arrow}</button>
+      </div>
     </article>`; }).join("");
   // section switch + category chips in the shop
   $("#secSeg").innerHTML = ["all", ...SECS].map(s => `<button data-action="sec" data-sec="${s}" aria-pressed="${S.sec===s}">${s === "all" ? t("all") : esc(secTxt(s, "label"))}</button>`).join("");

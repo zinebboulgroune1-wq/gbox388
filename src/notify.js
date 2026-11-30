@@ -78,14 +78,14 @@ const C = { ink: '#17141d', muted: '#7a7280', line: '#efe9ee', rose: '#ae2a4f', 
 
 function shell({ dir, lang, preheader, inner, foot }) {
   const logo = true
-    ? `<img src="${esc(IMG_BASE)}/email-logo.png" width="210" alt="giftbox377" style="display:block;margin:0 auto;width:210px;max-width:70%;height:auto;border:0">`
+    ? `<img src="${esc(IMG_BASE)}/email-logo.png" width="270" alt="giftbox377" style="display:block;margin:0 auto;width:270px;max-width:80%;height:auto;border:0">`
     : `<div style="font-family:Georgia,serif;font-size:30px;color:#f3c3ad">giftbox377</div>`;
   return `<!doctype html><html dir="${dir}" lang="${lang}" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:${C.bg};font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:${C.ink};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;border-collapse:separate">
-  <tr><td style="background:${C.dark};border-radius:20px 20px 0 0;padding:26px 20px 18px;text-align:center">
+  <tr><td style="background:#000000;border-radius:20px 20px 0 0;padding:22px 20px 18px;text-align:center">
     ${logo}
   </td></tr>
   <tr><td style="height:4px;line-height:4px;font-size:0;background:linear-gradient(90deg,#e8a88e,${C.pink},#e8a88e);background-color:${C.pink}">&nbsp;</td></tr>
@@ -100,10 +100,10 @@ function itemRows(items, { name, details, amount, end }) {
   return (items || []).map(it => {
     const src = photoUrl(it.image);
     const pic = src
-      ? `<img src="${esc(src)}" width="76" height="76" alt="" style="display:block;width:76px;height:76px;border-radius:14px;border:1px solid ${C.line};object-fit:cover;background:${C.soft}">`
-      : `<div style="width:76px;height:76px;border-radius:14px;background:${esc(it.hex || '#e9dfe5')};text-align:center;line-height:76px;font-size:30px">🎁</div>`;
+      ? `<img src="${esc(src)}" width="96" height="96" alt="" style="display:block;width:96px;height:96px;border-radius:14px;border:1px solid ${C.line};object-fit:cover;background:${C.soft}">`
+      : `<div style="width:96px;height:96px;border-radius:14px;background:${esc(it.hex || '#e9dfe5')};text-align:center;line-height:96px;font-size:36px">🎁</div>`;
     return `<tr>
-      <td width="76" style="padding:12px 0;vertical-align:top;border-bottom:1px solid ${C.line}">${pic}</td>
+      <td width="96" style="padding:12px 0;vertical-align:top;border-bottom:1px solid ${C.line}">${pic}</td>
       <td style="padding:12px 14px;vertical-align:top;border-bottom:1px solid ${C.line}">
         <div style="font-weight:bold;font-size:15px;line-height:1.4">${esc(name(it))}</div>
         <div style="color:${C.muted};font-size:13px;margin-top:3px;line-height:1.5">${esc(details(it))}</div>
@@ -269,7 +269,7 @@ async function teamRecipients() {
 // from the website, so Gmail, Outlook and phone apps always show the logo and product photos.
 const LOGO_FILE = path.join(__dirname, '..', 'public', 'email-logo.png');
 let logoBytes = null;
-try { logoBytes = fs.readFileSync(LOGO_FILE); } catch (e) { console.error('email-logo.png is missing from the public folder:', e.message); }
+try { logoBytes = require('./email-logo'); } catch (e) { try { logoBytes = fs.readFileSync(LOGO_FILE); } catch (e2) { console.error('The email logo is missing:', e2.message); } }
 const MAX_PHOTO = 5 * 1024 * 1024, MAX_TOTAL = 15 * 1024 * 1024;
 // Photos taken on a phone are often several MB: shrink them to a small JPEG for the email.
 let sharp = null;
@@ -279,7 +279,7 @@ async function emailPhoto(id, bytes, mime) {
   if (!sharp) return { bytes, mime };
   if (thumbs.has(id)) return thumbs.get(id);
   try {
-    const out = { bytes: await sharp(bytes, { failOn: 'none' }).rotate().resize(320, 320, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };
+    const out = { bytes: await sharp(bytes, { failOn: 'none' }).rotate().resize(480, 480, { fit: 'cover' }).sharpen({ sigma: 0.6 }).jpeg({ quality: 86, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };
     if (thumbs.size > 300) thumbs.clear();
     thumbs.set(id, out); return out;
   } catch (e) { console.error(`Could not shrink photo ${id} for the email:`, e.message); return { bytes, mime }; }
@@ -345,4 +345,4 @@ async function sendInvoice(o) {
   finally { console.log(`Invoice for ${o.id} requested.`); }
 }
 
-module.exports = { newOrder, sendInvoice, orderEmail, invoiceEmail, teamRecipients };
+module.exports = { newOrder, sendInvoice, orderEmail, invoiceEmail, teamRecipients, inlineImages };
