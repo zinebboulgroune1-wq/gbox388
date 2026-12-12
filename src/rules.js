@@ -14,6 +14,7 @@ const RULES = [
   { path: 'customers', read: 'admin', write: 'admin' },
   { path: 'customers/{self}', read: 'interact', write: 'interact' },
   { path: 'customerAdmin', read: 'admin', write: 'admin' },
+  { path: 'invoices', read: 'admin', write: 'admin' },
   { path: 'staff', read: 'admin', write: 'owner' },
   { path: 'staffAuth', read: 'owner', write: 'none' },
   { path: 'staffAuth/{me}', read: 'admin', write: 'none' },
@@ -29,6 +30,7 @@ const READ_SECTIONS = {
   customers: ['orders', 'customers', 'overview', 'visitors'],
   customerAdmin: ['customers', 'orders'],
   visits: ['visitors'],
+  invoices: ['invoices'],
 };
 const WRITE_SECTIONS = {
   products: ['products', 'discounts', 'orders'], // sales change prices, confirmed orders change stock
@@ -39,6 +41,7 @@ const WRITE_SECTIONS = {
   customers: ['orders', 'customers'],
   customerAdmin: ['customers'],
   shop: ['settings'],
+  invoices: ['invoices'],
   audit: '*',
 };
 

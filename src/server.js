@@ -332,7 +332,7 @@ app.delete('/api/doc', wrap((req, res) => writeDoc(req, res, 'delete')));
 const UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']);
 app.post('/api/assets', express.raw({ type: () => true, limit: config.maxUploadMb + 'mb' }), wrap(async (req, res) => {
   const ctx = await ctxOf(req, res);
-  const editor = ctx.role === 'owner' || ['products', 'settings'].some(s => (ctx.perms || {})[s] === 'edit');
+  const editor = ctx.role === 'owner' || ['products', 'settings', 'invoices'].some(s => (ctx.perms || {})[s] === 'edit');
   if (!editor) return fail(res, 403, 'not_granted', 'Only the store team can upload files.');
   const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
   if (!UPLOAD_TYPES.has(type)) return fail(res, 415, 'unsupported_type', 'Upload a JPG, PNG, WebP, GIF, MP4 or WebM file.');
