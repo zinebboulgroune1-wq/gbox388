@@ -1433,7 +1433,7 @@ const ART_KINDS = Object.keys(ART);
 const svg = (kind, color, cls="") => `<svg viewBox="0 0 200 200" class="${cls}" aria-hidden="true">${(ART[kind]||ART.giftbox)(hexOk(color))}</svg>`;
 
 // ================= state =================
-const DEF = {announcement:"", announcementAr:"", currency:"JOD", freeShip:50, shipFee:3, wrapFee:2, codEnabled:true, cardEnabled:false, cliqEnabled:true, cliqAlias:"GIFTBOX", heroVideo:"", heroTitle:"New season, wrapped and ready.", heroTitleAr:"موسم جديد، مغلّف وجاهز.", heroText:"Fashion for women and men, delivered across Jordan.", heroTextAr:"أزياء للنساء والرجال، تصلك إلى كل الأردن."};
+const DEF = {announcement:"", announcementAr:"", currency:"JOD", freeShip:50, shipFee:3, wrapFee:2, codEnabled:true, cardEnabled:false, cliqEnabled:true, cliqAlias:"GIFTBOX", heroVideo:"", heroVideoM:"", heroTitle:"New season, wrapped and ready.", heroTitleAr:"موسم جديد، مغلّف وجاهز.", heroText:"Fashion for women and men, delivered across Jordan.", heroTextAr:"أزياء للنساء والرجال، تصلك إلى كل الأردن."};
 // Main sections. Women and Men are built in; the admin can rename, hide or remove them and add more.
 const SEC_DEFAULTS = [{id:"women", name:"Women", nameAr:"النساء", order:1, active:true, theme:"women"}, {id:"men", name:"Men", nameAr:"الرجال", order:2, active:true, theme:"men"}];
 let SECS = ["women", "men"];
@@ -1507,8 +1507,12 @@ const SCENES = [
 ];
 const goAttrs = g => g.cat ? `data-action="cat" data-cat="${esc(g.cat)}"` : `data-action="sec" data-sec="${esc(g.sec)}"`;
 let reelState = {si:0, playing:!matchMedia("(prefers-reduced-motion: reduce)").matches, userPaused:false, mode:null, elapsed:0};
+// phones (< 768px) play the mobile video when one is uploaded; bigger screens play the desktop one
+const HERO_PHONE = window.matchMedia ? matchMedia("(max-width: 767px)") : {matches: false};
+if (HERO_PHONE.addEventListener) HERO_PHONE.addEventListener("change", () => renderHero()); else if (HERO_PHONE.addListener) HERO_PHONE.addListener(() => renderHero());
+function heroVid(st) { return HERO_PHONE.matches && assetOk(st.heroVideoM) ? st.heroVideoM : st.heroVideo; }
 function renderHero() {
-  const reel = $("#reel"), st = S.settings, vid = st.heroVideo;
+  const reel = $("#reel"), st = S.settings, vid = heroVid(st);
   const bare = assetOk(vid) && st.heroCopy === false;
   const mode = (assetOk(vid) ? "video:" + vid + ":" + (bare ? "bare" : tr(st, "heroTitle") + tr(st, "heroText")) : "film") + ":" + L();
   if (reelState.mode === mode) return;
@@ -3044,6 +3048,13 @@ function aSettings(m) {
         <div style="display:grid;gap:12px">
           ${S.assets?`<label class="btn ghost sm" style="position:relative;justify-self:start">${I.upload} ${assetOk(st.heroVideo)?"Replace video":"Upload video"}<input type="file" id="heroFile" accept="video/mp4,video/webm" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><span class="sub" id="heroUp">MP4 or WebM, up to 20 MB. It plays muted on a loop.</span>`:`<span class="sub">Video upload is available to the owner and editors.</span>`}
           ${assetOk(st.heroVideo)?`<button class="btn ghost sm" style="justify-self:start" data-action="a-hero-remove">Remove video</button>`:""}
+          <div style="display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px">
+            <div style="width:96px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:#140812">${assetOk(st.heroVideoM)?`<video src="${imgUrl(st.heroVideoM)}" muted loop autoplay playsinline style="width:100%;height:100%;object-fit:cover"></video>`:`<div style="height:100%;display:grid;place-items:center;color:#c9a9b6;font-size:11px;text-align:center;padding:6px">No phone video</div>`}</div>
+            <div style="display:grid;gap:8px"><b style="font-size:14px">Phone video (screens under 768px)</b>
+              ${S.assets?`<label class="btn ghost sm" style="position:relative;justify-self:start">${I.upload} ${assetOk(st.heroVideoM)?"Replace phone video":"Upload phone video"}<input type="file" id="heroFileM" accept="video/mp4,video/webm" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>`:""}
+              <span class="sub" id="heroUpM">Upright (9:16) MP4, up to 20 MB. Without it, phones play the main video.</span>
+              ${assetOk(st.heroVideoM)?`<button class="btn ghost sm" style="justify-self:start" data-action="a-hero-remove-m">Remove phone video</button>`:""}</div>
+          </div>
           <div class="fields"><div class="field"><label for="st-ht">Headline (English)</label><input id="st-ht" value="${esc(st.heroTitle)}"></div>
           <div class="field"><label for="st-ht-ar">Headline (Arabic)</label><input id="st-ht-ar" dir="rtl" lang="ar" value="${esc(st.heroTitleAr||"")}"></div>
           <div class="field"><label for="st-hx">Text (English)</label><input id="st-hx" value="${esc(st.heroText)}"></div>
@@ -3518,7 +3529,7 @@ function perm(sec) {
   const p = ((AU.staff[AU.session.email] || {}).perms || {})[sec]; return LV[p] ? p : "none";
 }
 const canV = sec => LV[perm(sec)] >= 1, canE = sec => LV[perm(sec)] >= 2;
-const ACT_EDIT = {"a-pay-approve":"orders","a-pay-reject":"orders","a-pay-reject-ask":"orders","a-pay-reason":"orders","a-pay-cancel":"orders","a-save-status":"orders","a-advance":"orders","a-cust-save":"customers","a-new-product":"products","a-edit-product":"products","a-del-product":"products","a-toggle-product":"products","a-cat-save":"categories","a-cat-edit":"categories","a-cat-move":"categories","a-cat-del":"categories","a-cat-toggle":"categories","a-sec-save":"categories","a-sec-edit":"categories","a-sec-move":"categories","a-sec-toggle":"categories","a-sec-del":"categories","a-promo-add":"discounts","a-promo-del":"discounts","a-promo-toggle":"discounts","a-sale-apply":"discounts","a-sale-clear":"discounts","a-settings-save":"settings","a-hero-remove":"settings"};
+const ACT_EDIT = {"a-pay-approve":"orders","a-pay-reject":"orders","a-pay-reject-ask":"orders","a-pay-reason":"orders","a-pay-cancel":"orders","a-save-status":"orders","a-advance":"orders","a-cust-save":"customers","a-new-product":"products","a-edit-product":"products","a-del-product":"products","a-toggle-product":"products","a-cat-save":"categories","a-cat-edit":"categories","a-cat-move":"categories","a-cat-del":"categories","a-cat-toggle":"categories","a-sec-save":"categories","a-sec-edit":"categories","a-sec-move":"categories","a-sec-toggle":"categories","a-sec-del":"categories","a-promo-add":"discounts","a-promo-del":"discounts","a-promo-toggle":"discounts","a-sale-apply":"discounts","a-sale-clear":"discounts","a-settings-save":"settings","a-hero-remove":"settings","a-hero-remove-m":"settings"};
 const ACT_VIEW = {"a-order":"orders","a-customer":"customers","a-orders-filter":"orders","a-vrange":"visitors","a-vcopy":"visitors"};
 function actSection(act, d) {
   if (act === "a-del-ask") return {p:"products", c:"categories", s:"categories", pr:"discounts"}[String(d.k || "").split(":")[0]] || null;
@@ -4009,6 +4020,7 @@ document.addEventListener("click", async e => {
       busy = false; break;
     }
     case "a-hero-remove": await saveSettings({heroVideo:""}); break;
+    case "a-hero-remove-m": await saveSettings({heroVideoM:""}); break;
     case "a-settings-save": {
       const n = (id, dflt) => Math.max(0, num($("#"+id).value, dflt));
       if (!$("#st-card").checked && !$("#st-cod").checked && !$("#st-cliq").checked) { toast("Keep at least one payment method on", true); break; }
@@ -4038,6 +4050,14 @@ document.addEventListener("change", async e => {
   else if (t.id === "aAq") { ACT.who = t.value; renderAdminTab(); }
   else if (t.name && t.name.startsWith("perm-") && PANEL && PANEL.type === "staff") PANEL.perms[t.name.slice(5)] = t.value;
   else if (t.id === "e-files") { if (!adminAllowed("e-files", {})) { t.value = ""; return; } uploadImages(t.files); }
+  else if (t.id === "heroFileM") {
+    if (!adminAllowed("a-settings-save", {})) { t.value = ""; return; }
+    const f = t.files[0]; if (!f) return;
+    if (f.size > 20*1024*1024) { toast("That video is over 20 MB. Export a shorter or smaller clip.", true); return; }
+    $("#heroUpM").innerHTML = `<span style="display:inline-flex;gap:8px;align-items:center"><span class="spinner sm"></span>Uploading ${esc(f.name)}…</span>`;
+    try { const r = await S.assets.upload(f); await saveSettings({heroVideoM:r.id}); }
+    catch (err) { toast(err && err.code === "quota_exceeded" ? "Storage is full. Remove unused photos or videos first." : "The video didn't upload. Try an MP4 under 20 MB.", true); $("#heroUpM").textContent = "MP4 or WebM, up to 20 MB."; }
+  }
   else if (t.id === "heroFile") {
     if (!adminAllowed("a-settings-save", {})) { t.value = ""; return; }
     const f = t.files[0]; if (!f) return;
